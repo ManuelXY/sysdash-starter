@@ -24,4 +24,6 @@ export const systems: System[] = [
   },
   { id: "net", title: "Network", value: 12, unit: "MB/s", limits: { warnHigh: 90, critHigh: 100 } },
   { id: "uptime", title: "Uptime", value: 99.9, unit: "%", limits: { warnLow: 99.5, critLow: 99.0 } },
+  // Added by hand: response time of the server. Only too high is bad.
+  { id: "latency", title: "Latency", value: 38, unit: "ms", limits: { warnHigh: 100, critHigh: 250 } },
 ];
