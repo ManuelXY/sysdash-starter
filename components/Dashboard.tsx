@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import AddSystemForm from "@/components/AddSystemForm";
+import BitcoinSection from "@/components/BitcoinSection";
 import IssSection from "@/components/IssSection";
 import MetarSection from "@/components/MetarSection";
 import NoMatch from "@/components/NoMatch";
@@ -144,6 +145,7 @@ export default function Dashboard({ initialSystems }: DashboardProps) {
         <WeatherSection query={query} sortKey={sortKey} />
         <MetarSection query={query} sortKey={sortKey} />
         <IssSection query={query} sortKey={sortKey} />
+        <BitcoinSection query={query} sortKey={sortKey} />
       </main>
     </>
   );

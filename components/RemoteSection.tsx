@@ -185,6 +185,7 @@ function ReadingTiles({ readings, query, sortKey }: ReadingTilesProps) {
           title={reading.title}
           value={reading.value}
           unit={reading.unit}
+          status={reading.status}
           query={query}
         />
       ))}
