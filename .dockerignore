@@ -1,0 +1,22 @@
+# What must NOT go into the Docker image (or the build context).
+# Rule of thumb: everything created locally, secret, or only needed for development.
+
+# Dependencies and build output: created fresh inside the container
+node_modules
+.next
+out
+
+# Secrets: NEVER in the image. Values are passed as environment variables at start.
+.env
+.env*.local
+
+# Git, editor, CI, docs
+.git
+.github
+.idea
+.vscode
+*.md
+*.png
+Dockerfile
+.dockerignore
+.vercel
