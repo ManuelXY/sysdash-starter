@@ -1,0 +1,68 @@
+# CI-Pipeline für SysDash (Hands-on 2: nur prüfen, noch kein Deploy)
+# ---------------------------------------------------------------------------
+# Ablage im eigenen Repo: .github/workflows/ci.yml
+# Läuft bei jedem Push auf main und bei jedem Pull Request auf main.
+# In Hands-on 3 ersetzt ihr diese Datei durch ci-cd.yml (mit Docker und Deploy).
+# ---------------------------------------------------------------------------
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: # erlaubt einen manuellen Start im Actions-Tab (gleiche Pipeline!)
+
+# Least Privilege: Der Workflow darf den Code nur lesen.
+permissions:
+  contents: read
+
+# Ein neuer Push bricht den noch laufenden Lauf für denselben Branch ab.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "24"
+  NEXT_TELEMETRY_DISABLED: "1"
+  # Commit-Hash wird beim Build eingebaut und unter /api/health angezeigt.
+  GIT_SHA: ${{ github.sha }}
+
+jobs:
+  # ---------------------------------------------------------------- CI ----
+  pruefen:
+    name: Prüfen (Lint · Typen · Tests · Audit · Build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v7
+
+      - name: Node.js einrichten
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      # npm ci installiert exakt den Stand aus package-lock.json (und bricht ab,
+      # wenn package.json und Lockfile nicht zusammenpassen).
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      # Billige, schnelle Prüfungen zuerst (fail fast).
+      - name: Lint
+        run: npm run lint
+
+      - name: Typen prüfen
+        run: npm run typecheck
+
+      # Ab Tag 8 gibt es Tests – dann läuft dieser Schritt automatisch mit.
+      - name: Tests
+        run: npm test --if-present
+
+      # Bekannte, schwere Sicherheitslücken in dem, was ausgeliefert wird → rot.
+      - name: Abhängigkeiten auf Sicherheitslücken prüfen
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Build
+        run: npm run build
