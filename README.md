@@ -124,6 +124,10 @@ der Wetterbereich meldet „Degraded" oder „Down", der Rest der Seite läuft w
   sich selbst.
 - **API-Key auf dem Server.** Statt den Key mit `NEXT_PUBLIC_` ins Browser-Bundle zu legen, läuft
   jeder Aufruf über eine eigene Server-Route.
+- **TypeScript 6 statt 7.** Die ESLint-Regeln für TypeScript (`typescript-eslint`) unterstützen
+  TypeScript 7 noch nicht. Deshalb ist die offizielle Kompatibilitäts-Version
+  `@typescript/typescript6` installiert; `tsc` und `next build` laufen damit gleich.
+  Nebeneffekt: TypeScript 7 braucht eine Binärdatei pro Betriebssystem, TypeScript 6 nicht.
 - **Sortieren über eine Schlüssel-Funktion.** `sortBy<T>` nimmt statt eines Feldnamens eine Funktion,
   damit auch nach berechneten Werten wie der Schwere sortiert werden kann.
 
