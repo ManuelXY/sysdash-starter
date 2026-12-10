@@ -67,3 +67,6 @@ export function worstStatus(statuses: Status[]): Status {
 export function severityRank(status: Status): number {
   return SEVERITY[status];
 }
+
+// Deliberate type error to see the CI pipeline turn red (Tag 7, Hands-on 2).
+export const broken: number = "not a number";
