@@ -1,3 +1,5 @@
+import type { Status } from "@/lib/status";
+
 // A single measured value from an external source, shown as one tile.
 // `value` is null when the source did not send this field.
 export type Reading = {
@@ -5,6 +7,8 @@ export type Reading = {
   title: string;
   value: number | null;
   unit: string;
+  // Optional status (ok, warn, crit) for sources that have a status rule.
+  status?: Status;
 };
 
 // Accepts anything and returns a finite number or null.
