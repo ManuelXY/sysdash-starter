@@ -4,7 +4,12 @@
 #   1. "npm test" statt "npm test --if-present": fehlt das Test-Skript, wird es rot.
 #   2. Der Docker-Job testet das fertige Image zusätzlich mit Playwright (E2E).
 #
-#   pruefen ──> docker (Image bauen, starten, Health-Check, E2E) ──> deploy
+#   pruefen ─────────────────────────────────────────────┐
+#                                                        ├──> deploy
+#   docker (Image bauen, starten, Health-Check, E2E) ────┘
+#
+# pruefen und docker laufen parallel: docker braucht nichts aus pruefen.
+# deploy wartet auf beide, ein roter Job stoppt also weiterhin den Deploy.
 #
 # Grundsatz: Was hier nicht drinsteht, passiert nicht. Niemand deployt von Hand.
 # ---------------------------------------------------------------------------
@@ -73,7 +78,7 @@ jobs:
   # ----------------------------------- Container bauen und E2E testen ----
   docker:
     name: Docker-Image bauen & E2E testen
-    needs: pruefen
+    # Kein "needs: pruefen": spart die ~35 s, die der Job sonst wartet.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

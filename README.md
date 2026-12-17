@@ -184,6 +184,12 @@ Die externen APIs waren dabei durch feste Testantworten ersetzt, damit die Werte
 | Docker | Image bauen, Container starten, Health-Check, E2E-Tests gegen den Container |
 | Deploy | nur wenn beide grün sind: `vercel build` und `vercel deploy --prod`, danach Health-Check der Live-URL |
 
+**Dauer:** Ein ganzer Lauf bis inklusive Deploy dauerte 3:02 Minuten, solange Prüfen (36 s) und Docker (94 s)
+noch nacheinander liefen. Jetzt laufen die beiden parallel, weil Docker nichts aus Prüfen braucht. Der
+Deploy wartet weiterhin auf beide. Die längsten Schritte sind „Image bauen“ (34 s) und „Browser für
+Playwright installieren“ (36 s), die bei jedem Lauf neu passieren. Mit einem Cache für beide liesse sich
+noch etwa eine Minute sparen, das wäre der nächste Schritt.
+
 Niemand deployt von Hand. Der automatische Git-Deploy von Vercel ist in `vercel.json` abgeschaltet,
 damit nur geprüfter Code live geht. Wird ein Job rot, bleibt der letzte grüne Stand online.
 Pull Requests werden nur geprüft, nicht deployt.
