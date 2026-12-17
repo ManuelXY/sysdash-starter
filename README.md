@@ -163,6 +163,41 @@ Die externen APIs waren dabei durch feste Testantworten ersetzt, damit die Werte
 - **Bekannt, nicht behoben:** Lighthouse meldet rund 13 KiB „Legacy JavaScript". Das sind Polyfills,
   die Next.js selbst mitliefert, nicht Code aus diesem Projekt.
 
+## Betrieb
+
+**Live:** https://sysdash-manuel.vercel.app
+**Health-Check:** https://sysdash-manuel.vercel.app/api/health zeigt den Commit, der gerade läuft.
+
+**So kommt eine Änderung live:** Push auf `main` → GitHub Actions (`.github/workflows/ci-cd.yml`):
+
+| Job | Was passiert |
+|---|---|
+| Prüfen | Lint, Typen, Unit-Tests, `npm audit`, Build |
+| Docker | Image bauen, Container starten, Health-Check, E2E-Tests gegen den Container |
+| Deploy | nur wenn beide grün sind: `vercel build` und `vercel deploy --prod`, danach Health-Check der Live-URL |
+
+Niemand deployt von Hand. Der automatische Git-Deploy von Vercel ist in `vercel.json` abgeschaltet,
+damit nur geprüfter Code live geht. Wird ein Job rot, bleibt der letzte grüne Stand online.
+Pull Requests werden nur geprüft, nicht deployt.
+
+**Variablen:**
+
+| Wo | Name | Wofür |
+|---|---|---|
+| Vercel (Production) | `OPENWEATHER_API_KEY`, `JWT_SECRET`, `APP_PASSWORD` | dieselben wie in `.env.example`, aber eigene Werte für Production. `APP_USER` fehlt, dann gilt `admin`. |
+| GitHub Secrets | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | damit die Pipeline auf Vercel deployen darf. Der Token läuft ab und muss dann erneuert werden. |
+| GitHub Variables | `PROD_URL` | Live-URL für den Health-Check nach dem Deploy |
+
+In der Pipeline gibt es keine echten Zugangsdaten: Für die E2E-Tests erzeugt sie bei jedem Lauf
+zufällige Wegwerf-Werte.
+
+**Lokal als Container:**
+
+```bash
+docker build -t sysdash .
+docker run -p 3000:3000 --env-file .env.local sysdash
+```
+
 ## Entscheidungen
 
 - **Kundenwunsch aus Tag 5 bewusst nicht umgesetzt.** Der Wunsch lautete, die wichtigsten Systeme
