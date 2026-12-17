@@ -16,7 +16,7 @@ export type Limits = {
 // Critical limits are checked first, so "crit" always wins over "warn".
 export function getStatus(value: number, l: Limits = {}): Status {
   if (l.critLow !== undefined && value <= l.critLow) return "crit";
-  if (l.critHigh !== undefined && value >= l.critHigh) return "crit";
+  if (l.critHigh !== undefined && value > l.critHigh) return "crit";
   if (l.warnLow !== undefined && value <= l.warnLow) return "warn";
   if (l.warnHigh !== undefined && value >= l.warnHigh) return "warn";
   return "ok";
