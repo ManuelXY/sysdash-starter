@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import AddSystemForm from "@/components/AddSystemForm";
 import BitcoinSection from "@/components/BitcoinSection";
@@ -16,7 +16,6 @@ import {
   buildFilterQuery,
   filterByTitle,
   isSortKey,
-  parseSortKey,
   rateSystems,
   sortSystems,
   type SortKey,
@@ -25,26 +24,29 @@ import {
 type DashboardProps = {
   // The systems the page starts with (from data/systems.ts).
   initialSystems: System[];
+  // Search and sorting from the URL (?q=cpu&sort=name), read by the server.
+  initialQuery: string;
+  initialSortKey: SortKey;
 };
 
 // The interactive part of the page: header summary, search field, sort
 // control, all tile sections and the form. It only holds state and calls
 // the functions in lib/systemLogic.ts - it makes no decisions itself.
-export default function Dashboard({ initialSystems }: DashboardProps) {
+export default function Dashboard({ initialSystems, initialQuery, initialSortKey }: DashboardProps) {
   // State 1: the list of systems. It starts with the given systems and
   // grows when the form adds one.
   const [systems, setSystems] = useState(initialSystems);
-  // Tools to read and write the address bar (?q=cpu&sort=name).
-  const searchParams = useSearchParams();
+  // Tools to write the address bar (?q=cpu&sort=name).
   const pathname = usePathname();
   const router = useRouter();
 
   // State 2: the text the user typed into the search field.
   // State 3: how the tiles are sorted.
-  // Both start with the value from the URL. The function form of useState
-  // runs only on the first render, so a reload or a shared link restores them.
-  const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
-  const [sortKey, setSortKey] = useState(() => parseSortKey(searchParams.get("sort")));
+  // Both start with the value from the URL, which the server already read
+  // (see app/page.tsx). So a reload or a shared link restores them, and the
+  // server can send the finished dashboard as HTML.
+  const [query, setQuery] = useState(initialQuery);
+  const [sortKey, setSortKey] = useState(initialSortKey);
 
   // Everything below is NOT state. It is calculated from the three states
   // on every render, so it can never get out of sync with them.

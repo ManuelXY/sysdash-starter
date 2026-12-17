@@ -1,11 +1,26 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import Dashboard from "@/components/Dashboard";
 import { systems } from "@/data/systems";
+import { parseSortKey } from "@/lib/systemLogic";
 
-// Server component: it only hands the starting data to the dashboard.
-// Everything interactive lives in <Dashboard>, a client component.
-export default function Home() {
+type HomeProps = {
+  // Next.js passes the query string of the URL, e.g. ?q=cpu&sort=name.
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+// A query parameter can appear several times (?q=a&q=b); we take the first one.
+function firstValue(value: string | string[] | undefined): string | null {
+  return Array.isArray(value) ? (value[0] ?? null) : (value ?? null);
+}
+
+// Server component: it reads search and sorting from the URL and hands them,
+// together with the starting data, to the dashboard. Because the server knows
+// these values, it sends the finished dashboard as HTML: nothing jumps when
+// the page loads (no layout shift) and the tiles are visible before any
+// JavaScript has run.
+export default async function Home({ searchParams }: HomeProps) {
+  const params = await searchParams;
+
   return (
     <div className="mx-auto max-w-7xl p-4 md:p-8">
       <div className="mb-4 flex justify-end">
@@ -13,12 +28,11 @@ export default function Home() {
           Sign in
         </Link>
       </div>
-      {/* The dashboard reads the URL (useSearchParams). The URL is only
-          known in the browser, so Next.js requires a Suspense boundary:
-          until the dashboard is ready, the fallback is shown. */}
-      <Suspense fallback={<p className="text-sm text-ink-muted">Loading dashboard…</p>}>
-        <Dashboard initialSystems={systems} />
-      </Suspense>
+      <Dashboard
+        initialSystems={systems}
+        initialQuery={firstValue(params.q) ?? ""}
+        initialSortKey={parseSortKey(firstValue(params.sort))}
+      />
     </div>
   );
 }
