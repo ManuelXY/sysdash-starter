@@ -117,10 +117,18 @@ der Wetterbereich meldet „Degraded" oder „Down", der Rest der Seite läuft w
 
 | Befehl | Was es prüft |
 |---|---|
-| `npm test` | Unit-Tests mit Vitest: Status-Grenzwerte, Sortierung, Zählung, Parser, Fehlerpfade der Routen |
+| `npm test` | Unit- und Integrationstests mit Vitest |
 | `npm run test:watch` | dasselbe, testet bei jedem Speichern neu |
 | `npm run test:e2e` | E2E-Tests mit Playwright: Login, geschützte Seite, Dashboard, dazu axe-core für Barrierefreiheit |
 | `npm run audit:security` | prüft die laufende App aus Angreifersicht (Eingaben, XSS, Bundle, Header, Session, SSRF), Bericht in [SECURITY-AUDIT.md](SECURITY-AUDIT.md) |
+
+**Welche Tests sind was:**
+
+| Ebene | Dateien | Was geprüft wird |
+|---|---|---|
+| Unit (Logik ohne Netz und Browser) | `lib/status.test.ts`, `lib/systemLogic.test.ts`, `lib/bitcoin.test.ts` | `getStatus` knapp unter, genau auf und ohne Grenzen; Sortieren, Filtern und Zählen, auch mit leerer Liste; Parser mit kaputten Daten |
+| Integration (Teile im Zusammenspiel, ohne Browser) | `app/api/systems/route.test.ts`, `app/api/bitcoin/route.test.ts` | Route-Handler: Unsinn → `400`, gültige Eingabe → `201`; Kraken antwortet 500, 429, Unsinn oder gar nicht → klarer Fehler (`502`, `429`) statt Absturz. `fetch` ist dabei durch einen Stub ersetzt, damit der Test nicht vom echten Server abhängt. |
+| E2E (die App im echten Browser) | `e2e/dashboard.spec.ts`, `e2e/a11y.spec.ts` | ohne Login → `/login`; Login → geschützte Seite → Dashboard mit Kacheln; axe-core auf Login und Dashboard. In der Pipeline gegen den Container. |
 
 Unit-Tests heissen `*.test.ts` und liegen neben der getesteten Datei. E2E-Tests heissen `*.spec.ts`
 und liegen in `e2e/`. Für `npm run test:e2e` muss `APP_PASSWORD` in `.env.local` stehen; Playwright
