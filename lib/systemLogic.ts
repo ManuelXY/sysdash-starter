@@ -13,7 +13,7 @@ export type RatedSystem = System & { status: Status };
 export type SortKey = "severity" | "name" | "value";
 
 // Derives the status of every system. `map` returns a new array.
-export function rateSystems(systems: System[]): RatedSystem[] {
+export function rateSystems(systems: readonly System[]): RatedSystem[] {
   return systems.map((system) => ({
     ...system,
     status: getStatus(system.value, system.limits),
@@ -29,7 +29,7 @@ export function matchesQuery(title: string, query: string): boolean {
 // Keeps the items whose title matches the search text.
 // Generic (<T>): works for systems and for readings, because both have a
 // title. `filter` returns a new array and leaves the original untouched.
-export function filterByTitle<T extends { title: string }>(items: T[], query: string): T[] {
+export function filterByTitle<T extends { title: string }>(items: readonly T[], query: string): T[] {
   return items.filter((item) => matchesQuery(item.title, query));
 }
 
@@ -38,8 +38,9 @@ export function filterByTitle<T extends { title: string }>(items: T[], query: st
 // TypeScript checks that getKey fits the items, so no `any` is needed.
 // Numbers are compared as numbers, text alphabetically (ignoring case).
 // Array.sort changes the array it is called on, so we sort a copy ([...]).
+// `readonly` lets TypeScript reject any attempt to sort the input in place.
 export function sortBy<T>(
-  items: T[],
+  items: readonly T[],
   getKey: (item: T) => string | number,
   direction: "asc" | "desc" = "asc",
 ): T[] {
@@ -61,7 +62,7 @@ export function sortBy<T>(
 
 // Sorts the system tiles. Every case uses the same generic sortBy,
 // only the key and the direction differ.
-export function sortSystems(systems: RatedSystem[], sortKey: SortKey): RatedSystem[] {
+export function sortSystems(systems: readonly RatedSystem[], sortKey: SortKey): RatedSystem[] {
   switch (sortKey) {
     case "severity":
       // Most severe first.
@@ -80,10 +81,11 @@ export function sortSystems(systems: RatedSystem[], sortKey: SortKey): RatedSyst
 
 // Sorts the tiles of a live source: the same sortBy with another type.
 // Readings have no severity, so that choice keeps their original order.
-export function sortReadings(readings: Reading[], sortKey: SortKey): Reading[] {
+export function sortReadings(readings: readonly Reading[], sortKey: SortKey): Reading[] {
   switch (sortKey) {
     case "severity":
-      return readings;
+      // A copy, so the caller never gets the input array back.
+      return [...readings];
     case "name":
       return sortBy(readings, (reading) => reading.title);
     case "value":
