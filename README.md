@@ -113,6 +113,55 @@ der Wetterbereich meldet „Degraded" oder „Down", der Rest der Seite läuft w
 
 **Typen und Abhängigkeiten:** `npx tsc --noEmit` und `npm audit` müssen ohne Befund durchlaufen.
 
+## Tests
+
+| Befehl | Was es prüft |
+|---|---|
+| `npm test` | Unit-Tests mit Vitest: Status-Grenzwerte, Sortierung, Zählung, Parser, Fehlerpfade der Routen |
+| `npm run test:watch` | dasselbe, testet bei jedem Speichern neu |
+| `npm run test:e2e` | E2E-Tests mit Playwright: Login, geschützte Seite, Dashboard, dazu axe-core für Barrierefreiheit |
+
+Unit-Tests heissen `*.test.ts` und liegen neben der getesteten Datei. E2E-Tests heissen `*.spec.ts`
+und liegen in `e2e/`. Für `npm run test:e2e` muss `APP_PASSWORD` in `.env.local` stehen; Playwright
+baut und startet die App dann selbst. Beim ersten Mal einmalig `npx playwright install chromium`.
+
+In der Pipeline laufen die Unit-Tests im Job „Prüfen", die E2E-Tests im Job „Docker" gegen genau
+das Image, das ausgeliefert würde. Die Zugangsdaten dafür erzeugt die Pipeline bei jedem Lauf neu.
+
+**Mutationsprobe:** Jeder dieser absichtlich eingebauten Fehler macht mindestens einen Test rot:
+
+| Eingebauter Fehler | rot wird |
+|---|---|
+| `getStatus`: `>=` wird zu `>` | Grenzwert-Tests bei 75 / 90 und 65 / 80 |
+| Sortierung ohne Kopie (`items.sort(...)`) | Sortier-Tests mit `Object.freeze` (TypeScript meldet es wegen `readonly` zusätzlich schon beim Typecheck) |
+| Rang von `crit` und `warn` vertauscht | `worstStatus`, `severityRank`, Sortierung nach Schwere |
+| Bitcoin-Grenze `>= 50 000` wird zu `> 50 000` | Grenzwert-Test bei 50 000 CHF |
+| Krakens `error`-Feld nicht mehr geprüft | Route-Test „Fehler auch bei HTTP 200" |
+
+## Qualität
+
+Gemessen mit Lighthouse 12 (CLI, Desktop-Preset, Production-Build, Median aus 3 Läufen).
+Die externen APIs waren dabei durch feste Testantworten ersetzt, damit die Werte nicht vom Netz abhängen.
+
+| | Dashboard vorher | Dashboard nachher | Login vorher | Login nachher |
+|---|---|---|---|---|
+| Performance | 100 | 100 | 100 | 100 |
+| Accessibility | 100 | 100 | 100 | 100 |
+| LCP | 0,62 s | 0,58 s | 0,54 s | 0,41 s |
+| CLS | 0,005 | 0,000 | 0,000 | 0,000 |
+
+- **Performance:** Das Dashboard las Suche und Sortierung mit `useSearchParams` im Browser. Next.js
+  verlangte dafür eine Suspense-Grenze, der Server schickte nur „Loading dashboard…", und das ganze
+  Dashboard erschien erst nach dem JavaScript. Jetzt liest `app/page.tsx` die URL-Parameter auf dem
+  Server und liefert das fertige Dashboard als HTML → kein Layout-Shift mehr (CLS 0), schnelleres LCP,
+  und die Kacheln sind auch ohne JavaScript sichtbar.
+- **Accessibility:** Lighthouse und axe-core finden nichts. Von Hand geprüft: Login und Dashboard nur
+  mit `Tab`/`Enter` bedienbar, Fokus immer sichtbar; bei 200 % Zoom kein horizontales Scrollen und
+  keine abgeschnittenen Texte; ein Screenreader liest pro Kachel Titel, Wert und Status
+  (z. B. „CPU Load, 93 %, Critical").
+- **Bekannt, nicht behoben:** Lighthouse meldet rund 13 KiB „Legacy JavaScript". Das sind Polyfills,
+  die Next.js selbst mitliefert, nicht Code aus diesem Projekt.
+
 ## Entscheidungen
 
 - **Kundenwunsch aus Tag 5 bewusst nicht umgesetzt.** Der Wunsch lautete, die wichtigsten Systeme
