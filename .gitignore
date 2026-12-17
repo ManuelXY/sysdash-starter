@@ -23,3 +23,8 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+# vercel (added by vercel link)
+.vercel
+.env*
+!.env.example
