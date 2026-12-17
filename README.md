@@ -120,6 +120,7 @@ der Wetterbereich meldet „Degraded" oder „Down", der Rest der Seite läuft w
 | `npm test` | Unit-Tests mit Vitest: Status-Grenzwerte, Sortierung, Zählung, Parser, Fehlerpfade der Routen |
 | `npm run test:watch` | dasselbe, testet bei jedem Speichern neu |
 | `npm run test:e2e` | E2E-Tests mit Playwright: Login, geschützte Seite, Dashboard, dazu axe-core für Barrierefreiheit |
+| `npm run audit:security` | prüft die laufende App aus Angreifersicht (Eingaben, XSS, Bundle, Header, Session, SSRF), Bericht in [SECURITY-AUDIT.md](SECURITY-AUDIT.md) |
 
 Unit-Tests heissen `*.test.ts` und liegen neben der getesteten Datei. E2E-Tests heissen `*.spec.ts`
 und liegen in `e2e/`. Für `npm run test:e2e` muss `APP_PASSWORD` in `.env.local` stehen; Playwright
