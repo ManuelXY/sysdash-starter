@@ -1,16 +1,14 @@
-# CI-Pipeline für SysDash, Stand Tag 8  (Ablage: .github/workflows/ci.yml)
+# CI/CD-Pipeline für SysDash, Stand Tag 8  (Ablage: .github/workflows/ci-cd.yml)
 # ---------------------------------------------------------------------------
 # Neu gegenüber Tag 7 (mit "# NEU Tag 8" markiert):
 #   1. "npm test" statt "npm test --if-present": fehlt das Test-Skript, wird es rot.
 #   2. Der Docker-Job testet das fertige Image zusätzlich mit Playwright (E2E).
 #
-#   pruefen ──> docker (Image bauen, starten, Health-Check, E2E)
+#   pruefen ──> docker (Image bauen, starten, Health-Check, E2E) ──> deploy
 #
-# Der Deploy-Job auf Vercel fehlt hier noch bewusst: Er braucht die Secrets
-# VERCEL_TOKEN, VERCEL_ORG_ID und VERCEL_PROJECT_ID. Sobald die in GitHub
-# eingetragen sind, ersetzt .github/workflows/ci-cd.yml diese Datei.
+# Grundsatz: Was hier nicht drinsteht, passiert nicht. Niemand deployt von Hand.
 # ---------------------------------------------------------------------------
-name: CI
+name: CI/CD
 
 on:
   push:
@@ -126,3 +124,49 @@ jobs:
       - name: Container-Logs
         if: always()
         run: docker logs sysdash
+
+  # ---------------------------------------------------------------- CD ----
+  # Unverändert seit Tag 7: needs sorgt dafür, dass ein roter Test den Deploy stoppt.
+  deploy:
+    name: Deploy auf Vercel (Production)
+    needs: [pruefen, docker]
+    # Nur echte Pushes auf main deployen – Pull Requests werden nur geprüft.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: ${{ vars.PROD_URL }}
+    env:
+      # Kommen aus Settings → Secrets and variables → Actions. Nie ins YAML schreiben!
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      # Feste Hauptversion statt "latest": morgen verhält sich die Pipeline wie heute.
+      - name: Vercel CLI installieren
+        run: npm install --global vercel@68
+
+      - name: Vercel-Konfiguration holen
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      - name: Für Vercel bauen
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+
+      - name: Ausliefern
+        run: |
+          url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          echo "Deployment: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Smoke-Test Production
+        if: vars.PROD_URL != ''
+        run: |
+          curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors \
+            "${{ vars.PROD_URL }}/api/health"
